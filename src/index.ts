@@ -6,16 +6,8 @@ import * as child_process from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { promisify } from 'util';
-import { prepare_yosys_script, prepare_verilator_args, yosys2digitaljs, ConvertOptions, Digitaljs } from './core';
+import { prepare_yosys_script, prepare_verilator_args, yosys2digitaljs, Digitaljs } from './core';
 const sanitize = require('sanitize-filename');
-
-type Options = ConvertOptions & {
-    optimize?: boolean,
-    fsmexpand?: boolean,
-    fsm?: boolean | "nomap",
-    timeout?: number,
-    lint?: boolean
-};
 
 type Output = {
     output?: Digitaljs.TopModule,

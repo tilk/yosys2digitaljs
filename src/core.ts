@@ -284,7 +284,9 @@ const gate_subst = new Map([
     ['$_MUX_', 'Mux'],
 ]);
 
-const techmap_dff_kinds = new Map([
+// Some cell name prefixes (e.g. $_DFF_) occur more than once,
+// differing only in the number of polarity characters.
+const techmap_dff_kinds: [string, [string[], string[]]][] = [
     ['$_SR_', [['set', 'clr'], ['out']]],
     ['$_DFF_', [['clk'], ['in', 'out']]],
     ['$_DFFE_', [['clk', 'en'], ['in', 'out']]],
@@ -298,11 +300,12 @@ const techmap_dff_kinds = new Map([
     ['$_SDFFE_', [['clk', 'srst', 'en'], ['in', 'out']]],
     ['$_SDFFCE_', [['clk', 'srst', 'en'], ['in', 'out']]],
     ['$_DLATCH_', [['en'], ['in', 'out']]],
-    ['$_ADLATCH_', [['en', 'arst'], ['in', 'out']]],
+    ['$_DLATCH_', [['en', 'arst'], ['in', 'out']]],
     ['$_DLATCHSR_', [['en', 'set', 'clr'], ['in', 'out']]],
-]);
+];
 
-const techmap_dffs = new Set();
+// Maps each concrete cell name (e.g. $_DFF_PN0_) to its port lists.
+const techmap_dffs = new Map<string, [string[], string[]]>();
 
 function techmap_names_for(name: string, ports: string[]): string[] {
     return ports
@@ -311,10 +314,10 @@ function techmap_names_for(name: string, ports: string[]): string[] {
         .map(x => name + x.join('') + '_');
 }
 
-for (const [name, [ports, _]] of techmap_dff_kinds) {
-    for (const s of techmap_names_for(name, ports)) {
+for (const [name, kind] of techmap_dff_kinds) {
+    for (const s of techmap_names_for(name, kind[0])) {
         gate_subst.set(s, 'Dff');
-        techmap_dffs.add(s);
+        techmap_dffs.set(s, kind);
     }
 }
 
@@ -721,7 +724,7 @@ function yosys_to_digitaljs_mod(name: string, mod: Yosys.Module, portmaps: Portm
         if (techmap_dffs.has(cell.type)) {
             const prefix = cell.type.match(/^[^_]*_[^_]*_/)[0];
             const params = [...cell.type.split("_")[2]];
-            const [ports1, ports2] = techmap_dff_kinds.get(prefix);
+            const [ports1, ports2] = techmap_dffs.get(cell.type);
             for (const port of ports1.concat(ports2)) {
                 const mport = techmap_port_map.get(port);
                 assert(cell.connections[mport].length == 1);
